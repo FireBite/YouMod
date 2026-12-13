@@ -43,8 +43,8 @@ on:
         type: boolean
 
       ytuhd:
-        description: "Integrate YTUHD"
-        default: true
+        description: "Integrate YTUHD (not verified)"
+        default: false
         required: false
         type: boolean
 
@@ -55,32 +55,32 @@ on:
         type: boolean
 
       abconfig:
-        description: "Integrate YTABConfig"
-        default: true
+        description: "Integrate YTABConfig (not verified)"
+        default: false
         required: false
         type: boolean
 
       youquality:
-        description: "Integrate YouQuality"
+        description: "Integrate YouQuality (not verified)"
         default: false
         required: false
         type: boolean
 
       demc:
-        description: "Integrate DontEatMyContent"
-        default: true
+        description: "Integrate DontEatMyContent (not verified)"
+        default: false
         required: false
         type: boolean
 
       ytweaks:
-        description: "Integrate YTweaks"
-        default: true
+        description: "Integrate YTweaks (not verified)"
+        default: false
         required: false
         type: boolean
 
       gonerino:
-        description: "Integrate Gonerino"
-        default: true
+        description: "Integrate Gonerino (not verified)"
+        default: false
         required: false
         type: boolean
 
@@ -91,8 +91,8 @@ on:
         type: boolean
 
       volboost:
-        description: "Integrate VolumeBoostYT (Require iOS 16+)"
-        default: true
+        description: "Integrate VolumeBoostYT (Require iOS 16+) (not verified)"
+        default: false
         required: false
         type: boolean
 
@@ -108,6 +108,7 @@ env:
   RYD_COMMIT: 5661e9399f80a44a053a700fde2217677bad35dd               # v1.15.0
   UNCAPPEDAVPLAYER_COMMIT: d3a64ff35cb4af9046ded3f2864d236cbeef9681  # v1.0.0
   YTNATIVESHARE_COMMIT: 5490699e048ab7627711df20c685990cfde5bdb8     # v0.2.7 (tag)
+  YOUGROUPSETTINGS_COMMIT: 4697fb3e277303e0d611362982d9ddaea0424485  # v1.0.11
   YOUTUBEHEADER_COMMIT: 77d67145285067304ac810ff5f2fa0fb66fcb4e5
   PSHEADER_COMMIT: e550353cee1bda80884e38b31204133a7048118d
 
@@ -234,14 +235,6 @@ jobs:
           ref: ${{ inputs.branch }}
           path: YouMod
 
-      - name: Clone Open in YouTube (Safari Extension)
-        run: |
-          git clone --quiet -n --depth=1 --filter=tree:0 https://github.com/BillyCurtis/OpenYouTubeSafariExtension.git
-          cd OpenYouTubeSafariExtension
-          git sparse-checkout set --no-cone OpenYouTubeSafariExtension.appex
-          git checkout --quiet
-          mv *.appex ${{ github.workspace }}
-
       - name: Clone YouPiP (verified)
         if: ${{ inputs.youpip }}
         run: |
@@ -260,8 +253,11 @@ jobs:
           git -C Return-YouTube-Dislikes fetch --quiet --depth=1 https://github.com/PoomSmart/Return-YouTube-Dislikes.git "$RYD_COMMIT"
           git -C Return-YouTube-Dislikes checkout --quiet FETCH_HEAD
 
-      - name: Clone YouGroupSettings
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouGroupSettings.git
+      - name: Clone YouGroupSettings (verified)
+        run: |
+          git init --quiet YouGroupSettings
+          git -C YouGroupSettings fetch --quiet --depth=1 https://github.com/PoomSmart/YouGroupSettings.git "$YOUGROUPSETTINGS_COMMIT"
+          git -C YouGroupSettings checkout --quiet FETCH_HEAD
            
       - name: Clone YTVideoOverlay (verified)
         if: ${{ inputs.youpip || inputs.ytuhd || inputs.youquality }}

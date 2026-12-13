@@ -19,6 +19,7 @@ fetched at its latest commit on every build.
 | Return-YouTube-Dislikes | PoomSmart/Return-YouTube-Dislikes | `5661e9399f80a44a053a700fde2217677bad35dd` | 2026-12-13 |
 | youtube-native-share | jkhsjdhjs/youtube-native-share | `5490699e048ab7627711df20c685990cfde5bdb8` | 2026-12-13 |
 | ↳ protobuf (headers only) | protocolbuffers/protobuf | `b8764f0941a6a5d500c48671716f0de81eb1dcaf` (submodule pin of youtube-native-share) | not reviewed, see notes |
+| YouGroupSettings (always included) | PoomSmart/YouGroupSettings | `4697fb3e277303e0d611362982d9ddaea0424485` | 2026-12-13 |
 | UncappedAVPlayer (always included) | PoomSmart/UncappedAVPlayer | `d3a64ff35cb4af9046ded3f2864d236cbeef9681` | 2026-12-13 |
 | YouTubeHeader (build headers, all components) | PoomSmart/YouTubeHeader | `77d67145285067304ac810ff5f2fa0fb66fcb4e5` | 2026-12-13 |
 | PSHeader (build headers, all components) | PoomSmart/PSHeader | `e550353cee1bda80884e38b31204133a7048118d` | 2026-12-13 |
@@ -56,6 +57,15 @@ repeated in `build.yml` and must be kept identical.
 - External code: **YTVideoOverlay** (its `Init.x`/`Init.h`/`Header.h` are
   compiled *into* YouPiP, and it also ships as its own tweak), plus 162
   YouTubeHeader headers and `PSHeader/Misc.h`/`PAC.h`. All reviewed, see below.
+
+### YouGroupSettings @ 4697fb3 (v1.0.11)
+
+- Adds a "Tweaks" group to YouTube's grouped settings screen and lists known
+  tweak settings IDs in it (including YouMod's). Single file, `Tweak.x`
+  (101 lines), plus a localisation bundle.
+- No network access or other sensitive APIs; loads only its own bundle.
+- Recent commits are small pull requests by the YouMod developer that only
+  add settings IDs to the list.
 
 ### YTVideoOverlay @ 161f2b6 (v2.3.12)
 
@@ -114,17 +124,25 @@ repeated in `build.yml` and must be kept identical.
 
 ## Not verified (fetched at latest on every build)
 
-- Always included: **YouGroupSettings**, **OpenYouTubeSafariExtension**.
-- Optional: YTUHD, YTABConfig, YouQuality, DontEatMyContent, YTweaks,
-  Gonerino, VolumeBoostYT.
+- Optional, **off by default** and labelled `(not verified)` in `ipa.yml`:
+  YTUHD, YTABConfig, YouQuality, DontEatMyContent, YTweaks, Gonerino,
+  VolumeBoostYT.
 - Build toolchain: roothide/theos, Tonwalter888/iOS-16.5-SDK, Homebrew
   packages. Actions and cyan are pinned to commits
   but their code was not reviewed.
-- YouSlider was removed from the workflow because it injected a prebuilt
-  `alderis.deb` that cannot be audited.
+- The source YouTube IPA supplied at build time. Use an IPA you decrypted
+  yourself, or compare it against a known-good copy.
+
+## Removed from the workflow
+
+- **YouSlider**: injected a prebuilt `alderis.deb` that cannot be audited.
+- **OpenYouTubeSafariExtension**: the repository ships a prebuilt `.appex`
+  (compiled binary plus JavaScript that runs on Safari pages). The workflow
+  downloaded it but never passed it to `cyan`, so it was not injected.
 
 Leave unverified options off, or review them with the procedure below and
-add them to this file.
+add them to this file. When one is verified, change its input `default:` and
+label in `ipa.yml` together with pinning it.
 
 ## Pinning policy
 
