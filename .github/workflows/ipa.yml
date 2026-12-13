@@ -13,9 +13,15 @@ on:
         default: '1460e3402a1e264b123b9924903063a8819a1089'
 
       ipa_url:
-        description: "URL to the decrypted IPA file"
+        description: "URL to the decrypted IPA file (direct link, Google Drive or MEGA share link)"
         default: ""
         required: true
+        type: string
+
+      ipa_sha256:
+        description: "SHA-256 of the IPA (Optional, build fails if it does not match)"
+        default: ""
+        required: false
         type: string
 
       display_name:
@@ -123,7 +129,7 @@ jobs:
       - name: Hide Sensitive Inputs
         uses: levibostian/action-hide-sensitive-inputs@39cfbde19b3251728d2357dd0648172d1202c1ee # v1
         with:
-          exclude_inputs: bundle_id,display_name,icon_url,youpip,ytuhd,ryd,abconfig,ytweaks,gonerino,demc,volboost,repo,branch,youquality
+          exclude_inputs: bundle_id,display_name,icon_url,ipa_sha256,youpip,ytuhd,ryd,abconfig,ytweaks,gonerino,demc,volboost,ytshare,repo,branch,youquality
           
       - name: Install MEGA downloader
         if: ${{ startsWith(inputs.ipa_url, 'https://mega.nz/') }}
@@ -143,10 +149,27 @@ jobs:
         env:
           IPA_URL: ${{ inputs.ipa_url }}
         run: |
-          wget "$IPA_URL" --quiet --no-verbose -O youtube.ipa
+          url="$IPA_URL"
+          # Google Drive share links return an HTML page; use the direct download endpoint
+          if [[ "$url" =~ ^https://drive\.google\.com/(file/d/|open\?id=|uc\?(.*&)?id=)([A-Za-z0-9_-]+) ]]; then
+            url="https://drive.usercontent.google.com/download?id=${BASH_REMATCH[3]}&export=download&confirm=t"
+          fi
+          echo "::add-mask::$url"
+          wget "$url" --quiet --no-verbose -O youtube.ipa
 
       - name: Validate IPA
+        env:
+          IPA_SHA256: ${{ inputs.ipa_sha256 }}
         run: |
+          if [ -n "$IPA_SHA256" ]; then
+            actual=$(sha256sum youtube.ipa | cut -d' ' -f1)
+            if [ "${actual,,}" != "${IPA_SHA256,,}" ]; then
+              echo "::error::IPA SHA-256 mismatch: expected $IPA_SHA256, got $actual"
+              exit 1
+            fi
+            echo "IPA SHA-256 verified: $actual"
+          fi
+
           file_type=$(file --mime-type -b youtube.ipa)
 
           if [[ "$file_type" != "application/x-ios-app" && "$file_type" != "application/zip" ]]; then
