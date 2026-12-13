@@ -17,6 +17,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Reviewed header commits; see SECURITY_REVIEW.md before bumping.
+env:
+  YOUTUBEHEADER_COMMIT: 77d67145285067304ac810ff5f2fa0fb66fcb4e5
+  PSHEADER_COMMIT: e550353cee1bda80884e38b31204133a7048118d
+
 jobs:
   build:
     name: Build YouMod
@@ -63,23 +68,17 @@ jobs:
           theos-sdks: 'https://github.com/Tonwalter888/iOS-16.5-SDK'
           theos-sdks-branch: 'main'
             
-      - name: Clone headers
+      - name: Clone headers (verified)
         run: |
-          if [ ! -d "$THEOS/include/YouTubeHeader" ]; then
-            git clone --quiet --depth=1 https://github.com/PoomSmart/YouTubeHeader.git "$THEOS/include/YouTubeHeader"
-          else
-            cd $THEOS/include/YouTubeHeader
-            git pull --quiet --force
-            cd ${{ github.workspace }}
-          fi
+          # Always replace the (possibly cached) headers with the pinned commits
+          rm -rf "$THEOS/include/YouTubeHeader" "$THEOS/include/PSHeader"
+          git init --quiet "$THEOS/include/YouTubeHeader"
+          git -C "$THEOS/include/YouTubeHeader" fetch --quiet --depth=1 https://github.com/PoomSmart/YouTubeHeader.git "$YOUTUBEHEADER_COMMIT"
+          git -C "$THEOS/include/YouTubeHeader" checkout --quiet FETCH_HEAD
+          git init --quiet "$THEOS/include/PSHeader"
+          git -C "$THEOS/include/PSHeader" fetch --quiet --depth=1 https://github.com/PoomSmart/PSHeader.git "$PSHEADER_COMMIT"
+          git -C "$THEOS/include/PSHeader" checkout --quiet FETCH_HEAD
           
-          if [ ! -d "$THEOS/include/PSHeader" ]; then
-            git clone --quiet --depth=1 https://github.com/PoomSmart/PSHeader.git "$THEOS/include/PSHeader"
-          else
-            cd $THEOS/include/PSHeader
-            git pull --quiet --force
-            cd ${{ github.workspace }}
-          fi
 
       - name: Fix Theos od broken pipe issue
         run: sed -i 's/od -c "$i" | head/od -c "$i" 2>\/dev\/null | head/g' "$THEOS/bin/convert_xml_plist.sh"

@@ -37,7 +37,7 @@ on:
         type: string
 
       youpip:
-        description: "Integrate YouPiP"
+        description: "Integrate YouPiP (verified)"
         default: true
         required: false
         type: boolean
@@ -49,7 +49,7 @@ on:
         type: boolean
 
       ryd:
-        description: "Integrate Return-YouTube-Dislikes"
+        description: "Integrate Return-YouTube-Dislikes (verified)"
         default: true
         required: false
         type: boolean
@@ -85,7 +85,7 @@ on:
         type: boolean
 
       ytshare:
-        description: "Integrate youtube-native-share"
+        description: "Integrate youtube-native-share (verified)"
         default: true
         required: false
         type: boolean
@@ -99,6 +99,17 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+# Reviewed commits of verified tweaks. Before bumping one, review the diff
+# from the old commit to the new one and update SECURITY_REVIEW.md.
+env:
+  YOUPIP_COMMIT: 7d4fbb5a12c3726ee4c59f6af48f3f3880e4f48c            # v1.13.1
+  YTVIDEOOVERLAY_COMMIT: 161f2b634f1632738f817915f6fdd15afbc7ed90    # v2.3.12
+  RYD_COMMIT: 5661e9399f80a44a053a700fde2217677bad35dd               # v1.15.0
+  UNCAPPEDAVPLAYER_COMMIT: d3a64ff35cb4af9046ded3f2864d236cbeef9681  # v1.0.0
+  YTNATIVESHARE_COMMIT: 5490699e048ab7627711df20c685990cfde5bdb8     # v0.2.7 (tag)
+  YOUTUBEHEADER_COMMIT: 77d67145285067304ac810ff5f2fa0fb66fcb4e5
+  PSHEADER_COMMIT: e550353cee1bda80884e38b31204133a7048118d
 
 jobs:
   build:
@@ -190,28 +201,22 @@ jobs:
           theos-sdks: 'https://github.com/Tonwalter888/iOS-16.5-SDK'
           theos-sdks-branch: 'main'
             
-      - name: Clone headers
+      - name: Clone headers (verified)
         run: |
-          if [ ! -d "$THEOS/include/YouTubeHeader" ]; then
-            git clone --quiet --depth=1 https://github.com/PoomSmart/YouTubeHeader.git "$THEOS/include/YouTubeHeader"
-          else
-            cd $THEOS/include/YouTubeHeader
-            git pull --quiet --force
-            cd ${{ github.workspace }}
-          fi
+          # Always replace the (possibly cached) headers with the pinned commits
+          rm -rf "$THEOS/include/YouTubeHeader" "$THEOS/include/PSHeader"
+          git init --quiet "$THEOS/include/YouTubeHeader"
+          git -C "$THEOS/include/YouTubeHeader" fetch --quiet --depth=1 https://github.com/PoomSmart/YouTubeHeader.git "$YOUTUBEHEADER_COMMIT"
+          git -C "$THEOS/include/YouTubeHeader" checkout --quiet FETCH_HEAD
+          git init --quiet "$THEOS/include/PSHeader"
+          git -C "$THEOS/include/PSHeader" fetch --quiet --depth=1 https://github.com/PoomSmart/PSHeader.git "$PSHEADER_COMMIT"
+          git -C "$THEOS/include/PSHeader" checkout --quiet FETCH_HEAD
           
           if [ "${{ inputs.demc }}" = "true" ]; then
             rm -fr "$THEOS/include/YTHeaders"
             cp -r "$THEOS/include/YouTubeHeader" "$THEOS/include/YTHeaders"
           fi
           
-          if [ ! -d "$THEOS/include/PSHeader" ]; then
-            git clone --quiet --depth=1 https://github.com/PoomSmart/PSHeader.git "$THEOS/include/PSHeader"
-          else
-            cd $THEOS/include/PSHeader
-            git pull --quiet --force
-            cd ${{ github.workspace }}
-          fi
 
       - name: Fix Theos od broken pipe issue
         run: sed -i 's/od -c "$i" | head/od -c "$i" 2>\/dev\/null | head/g' "$THEOS/bin/convert_xml_plist.sh"
@@ -221,7 +226,7 @@ jobs:
           pipx install https://github.com/asdfzxcvbn/pyzule-rw/archive/740d3716dcd98c20c000f12cdb88f1f0b2a533a4.zip
           pipx inject cyan Pillow
 
-      - name: Checkout YouMod
+      - name: Checkout YouMod (verified)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -237,31 +242,43 @@ jobs:
           git checkout --quiet
           mv *.appex ${{ github.workspace }}
 
-      - name: Clone YouPiP
+      - name: Clone YouPiP (verified)
         if: ${{ inputs.youpip }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouPiP.git
+        run: |
+          git init --quiet YouPiP
+          git -C YouPiP fetch --quiet --depth=1 https://github.com/PoomSmart/YouPiP.git "$YOUPIP_COMMIT"
+          git -C YouPiP checkout --quiet FETCH_HEAD
     
       - name: Clone YTUHD
         if: ${{ inputs.ytuhd }}
         run: git clone --quiet --depth=1 --recurse-submodules https://github.com/PoomSmart/YTUHD.git
            
-      - name: Clone Return-YouTube-Dislikes
+      - name: Clone Return-YouTube-Dislikes (verified)
         if: ${{ inputs.ryd }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/Return-YouTube-Dislikes.git
+        run: |
+          git init --quiet Return-YouTube-Dislikes
+          git -C Return-YouTube-Dislikes fetch --quiet --depth=1 https://github.com/PoomSmart/Return-YouTube-Dislikes.git "$RYD_COMMIT"
+          git -C Return-YouTube-Dislikes checkout --quiet FETCH_HEAD
 
       - name: Clone YouGroupSettings
         run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouGroupSettings.git
            
-      - name: Clone YTVideoOverlay
+      - name: Clone YTVideoOverlay (verified)
         if: ${{ inputs.youpip || inputs.ytuhd || inputs.youquality }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YTVideoOverlay.git
+        run: |
+          git init --quiet YTVideoOverlay
+          git -C YTVideoOverlay fetch --quiet --depth=1 https://github.com/PoomSmart/YTVideoOverlay.git "$YTVIDEOOVERLAY_COMMIT"
+          git -C YTVideoOverlay checkout --quiet FETCH_HEAD
           
       - name: Clone YTABConfig
         if: ${{ inputs.abconfig }}
         run: git clone --quiet --depth=1 https://github.com/PoomSmart/YTABConfig.git
 
-      - name: Clone UncappedAVPlayer
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/UncappedAVPlayer.git
+      - name: Clone UncappedAVPlayer (verified)
+        run: |
+          git init --quiet UncappedAVPlayer
+          git -C UncappedAVPlayer fetch --quiet --depth=1 https://github.com/PoomSmart/UncappedAVPlayer.git "$UNCAPPEDAVPLAYER_COMMIT"
+          git -C UncappedAVPlayer checkout --quiet FETCH_HEAD
 
       - name: Clone DontEatMyContent
         if: ${{ inputs.demc }}
@@ -275,9 +292,14 @@ jobs:
         if: ${{ inputs.gonerino }}
         run: git clone --quiet --depth=1 https://github.com/castdrian/Gonerino.git
 
-      - name: Clone youtube-native-share
+      - name: Clone youtube-native-share (verified)
         if: ${{ inputs.ytshare }}
-        run: git clone --quiet --depth=1 https://github.com/jkhsjdhjs/youtube-native-share.git
+        run: |
+          git init --quiet youtube-native-share
+          git -C youtube-native-share fetch --quiet --depth=1 https://github.com/jkhsjdhjs/youtube-native-share.git "$YTNATIVESHARE_COMMIT"
+          git -C youtube-native-share checkout --quiet FETCH_HEAD
+          # protobuf at the commit youtube-native-share pins as its submodule (headers only)
+          git -C youtube-native-share submodule update --quiet --init --depth=1 protobuf
 
       - name: Clone VolumeBoostYT
         if: ${{ inputs.volboost }}
@@ -371,7 +393,6 @@ jobs:
         if: ${{ inputs.ytshare }}
         run: |
           cd youtube-native-share
-          git clone --quiet --depth=1 https://github.com/protocolbuffers/protobuf.git
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64
           mv packages/*.deb ${{ github.workspace }}/ytnativeshare.deb
 
