@@ -26,7 +26,7 @@ jobs:
 
     steps:
       - name: Checkout YouMod
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.branch }}
           repository: ${{ inputs.repo }}
@@ -50,14 +50,14 @@ jobs:
 
       - name: Cache Theos
         id: cache-theos
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: theos
           key: YouMod-16.5-SDK-${{ env.THEOS_COMMIT }}
 
       - name: Setup Theos
         if: ${{ steps.cache-theos.outputs.cache-hit != 'true' }}
-        uses: Randomblock1/theos-action@v1
+        uses: Randomblock1/theos-action@184d67154adbc25eb9b11694b9a51fdb55dee51d # v1
         with:
           theos-src: 'https://github.com/roothide/theos'
           theos-sdks: 'https://github.com/Tonwalter888/iOS-16.5-SDK'
@@ -94,7 +94,7 @@ jobs:
           mv packages/*.deb ${{ github.workspace }}
 
       - name: Upload the tweak .deb(s)
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
          name: YouMod v${{ env.YOUMOD_VERSION }}
          path: ${{ github.workspace }}/*.deb
@@ -102,7 +102,7 @@ jobs:
          overwrite: true
 
       - name: Create a draft release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
         with:
           tag_name: v${{ env.YOUMOD_VERSION }}
           name: v${{ env.YOUMOD_VERSION }} 

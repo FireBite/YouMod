@@ -65,7 +65,7 @@ jobs:
       contents: read
     steps:
       - name: Delete old workflows run
-        uses: Mattraks/delete-workflow-runs@v2
+        uses: Mattraks/delete-workflow-runs@93cc6b310f2e1f16ade2cf51be59f08a95475721 # v2
         with:
           token: ${{ github.token }}
           repository: ${{ github.repository }}
