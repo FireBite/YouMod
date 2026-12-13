@@ -117,6 +117,8 @@ env:
   YOUGROUPSETTINGS_COMMIT: 4697fb3e277303e0d611362982d9ddaea0424485  # v1.0.11
   YOUTUBEHEADER_COMMIT: 77d67145285067304ac810ff5f2fa0fb66fcb4e5
   PSHEADER_COMMIT: e550353cee1bda80884e38b31204133a7048118d
+  THEOS_COMMIT: 2a9e8847f54822c242f7efed039b632a9f92152c            # roothide/theos, 2026-12-13
+  SDK_COMMIT: 7f010ce9efb13404cb6e40afe72a0f0184fb8c90              # Tonwalter888/iOS-16.5-SDK
 
 jobs:
   build:
@@ -202,20 +204,13 @@ jobs:
           brew install go
 
       # Original from YTweaks
-      - name: Get tweaks commit
-        run: |
-          get_commit_hash() {
-            local repo_url=$1
-            git ls-remote "$repo_url" HEAD | awk '{print substr($1,1,7)}'
-          }
-          echo "THEOS_COMMIT=$(get_commit_hash "https://github.com/roothide/theos")" >> $GITHUB_ENV
 
       - name: Cache Theos
         id: cache-theos
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: theos
-          key: 16.5-SDK-${{ env.THEOS_COMMIT }}
+          key: 16.5-SDK-${{ env.THEOS_COMMIT }}-${{ env.SDK_COMMIT }}
 
       - name: Setup Theos
         if: ${{ steps.cache-theos.outputs.cache-hit != 'true' }}
@@ -223,7 +218,14 @@ jobs:
         with:
           theos-src: 'https://github.com/roothide/theos'
           theos-sdks: 'https://github.com/Tonwalter888/iOS-16.5-SDK'
-          theos-sdks-branch: 'main'
+          theos-sdks-branch: '7f010ce9efb13404cb6e40afe72a0f0184fb8c90'
+
+      - name: Pin Theos
+        if: ${{ steps.cache-theos.outputs.cache-hit != 'true' }}
+        run: |
+          git -C "$THEOS" checkout --quiet "$THEOS_COMMIT"
+          git -C "$THEOS" submodule update --quiet --init --recursive
+          test "$(git -C "$THEOS" rev-parse HEAD)" = "$THEOS_COMMIT"
             
       - name: Clone headers (verified)
         run: |
@@ -412,7 +414,9 @@ jobs:
         if: ${{ inputs.ytshare }}
         run: |
           cd youtube-native-share
-          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64
+          # Its Makefile targets iOS 8.0, which hits a Theos make bug (the iOS < 9
+          # LEGACYFLAGS line is parsed as a recipe). YouTube itself requires iOS 17.
+          make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless ARCHS=arm64 TARGET=iphone:clang:latest:14.0
           mv packages/*.deb ${{ github.workspace }}/ytnativeshare.deb
 
       - name: Build VolumeBoostYT

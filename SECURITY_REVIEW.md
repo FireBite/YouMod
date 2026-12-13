@@ -127,8 +127,14 @@ repeated in `build.yml` and must be kept identical.
 - Optional, **off by default** and labelled `(not verified)` in `ipa.yml`:
   YTUHD, YTABConfig, YouQuality, DontEatMyContent, YTweaks, Gonerino,
   VolumeBoostYT.
-- Build toolchain: roothide/theos, Tonwalter888/iOS-16.5-SDK, Homebrew
-  packages. Actions and cyan are pinned to commits
+- Build toolchain: roothide/theos (pinned `2a9e884`), Tonwalter888/iOS-16.5-SDK
+  (pinned `7f010ce`), Homebrew packages (unpinned). Pinned for
+  reproducibility, not reviewed. roothide/theos rewrote its history on
+  2026-12-13, so older commit SHAs may disappear; pin a current one when
+  bumping. That sync also brought a Theos make bug for targets below iOS 9.0
+  (the `LEGACYFLAGS` line after the new 32-bit `before-…-all` rule in
+  `makefiles/targets/_common/iphone.mk` is parsed as a recipe), so
+  youtube-native-share is built with `TARGET=iphone:clang:latest:14.0`. Actions and cyan are pinned to commits
   but their code was not reviewed.
 - The source YouTube IPA supplied at build time. Use an IPA you decrypted
   yourself, or compare it against a known-good copy.
@@ -214,6 +220,8 @@ directory you then build or run from, and do not run scripts from the clone.
 5. **Update the pins**
    - Tweaks: change the commit (and version comment) in the `env:` block of
      `ipa.yml`.
+   - Theos / SDK: change `THEOS_COMMIT`/`SDK_COMMIT` in both `ipa.yml` and
+     `build.yml` (the Theos cache key includes both).
    - Headers: change `YOUTUBEHEADER_COMMIT`/`PSHEADER_COMMIT` in both
      `ipa.yml` and `build.yml`. A new YouTubeHeader may be required by newer
      tweak commits; re-run the full-repo scan from the YouTubeHeader section.
